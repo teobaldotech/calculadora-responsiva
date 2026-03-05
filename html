@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora SaaS Completa</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+body{
+  font-family:Arial,sans-serif;
+  background:#0f172a;
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  margin:0;
+}
+.container{
+  background:#1e293b;
+  padding:30px;
+  border-radius:12px;
+  width:420px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.3);
+}
+h1{text-align:center;}
+label{display:block; margin-top:10px; font-weight:bold;}
+input{width:100%; padding:10px; margin:6px 0 15px 0; border-radius:5px; border:none;}
+button{
+  width:100%; padding:12px; border:none; border-radius:5px;
+  background:#2563eb; color:white; cursor:pointer; margin-top:6px;
+}
+button:hover{background:#1d4ed8;}
+#resultado{font-size:22px; font-weight:bold; margin-top:10px; text-align:center; color:#38bdf8;}
+.leadForm{display:none; margin-top:15px;}
+canvas{margin-top:20px;}
+.whatsapp{background:#25D366;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Calculadora Inteligente</h1>
+
+<label>Valor Mensal (R$)</label>
+<input type="number" id="valor">
+
+<label>Meses</label>
+<input type="number" id="meses">
+
+<div id="resultado">R$ 0</div>
+<canvas id="grafico"></canvas>
+
+<div class="leadForm" id="leadForm">
+<h3>Receba o relatório completo</h3>
+<input type="text" id="nome" placeholder="Nome">
+<input type="text" id="empresa" placeholder="Empresa">
+<input type="text" id="whatsapp" placeholder="WhatsApp">
+<input type="email" id="email" placeholder="Email">
+<label>Upload de arquivo</label>
+<input type="file" id="arquivo">
+<button onclick="enviarLead()">Enviar Dados</button>
+<button onclick="gerarPDF()">Baixar PDF</button>
+<button class="whatsapp" onclick="abrirWhats()">Falar no WhatsApp</button>
+</div>
+</div>
+
+<script>
+let grafico;
+
+function calcular(){
+  let valor = Number(document.getElementById("valor").value);
+  let meses = Number(document.getElementById("meses").value);
+  if(!valor || !meses) return;
+
+  let total = valor * meses;
+  document.getElementById("resultado").innerText = "R$ " + total.toLocaleString();
+  document.getElementById("leadForm").style.display = "block";
+
+  let dados = [];
+  for(let i=1;i<=meses;i++) dados.push(valor*i);
+
+  let ctx = document.getElementById("grafico");
+  if(grafico) grafico.destroy();
+  grafico = new Chart(ctx,{
+    type:'line',
+    data:{labels:[...Array(meses).keys()].map(i=>i+1), datasets:[{label:'Acumulado', data:dados, borderColor:'#38bdf8'}]}
+  });
+}
+
+document.getElementById("valor").addEventListener("input",calcular);
+document.getElementById("meses").addEventListener("input",calcular);
+
+function validarEmail(email){ return /^\S+@\S+\.\S+$/.test(email); }
+function validarWhats(whatsapp){ return /^[0-9]{10,11}$/.test(whatsapp.replace(/\D/g,'')); }
+
+function enviarLead(){
+  let nome = document.getElementById("nome").value.trim();
+  let empresa = document.getElementById("empresa").value.trim();
+  let whatsapp = document.getElementById("whatsapp").value.trim();
+  let email = document.getElementById("email").value.trim();
+  let resultado = document.getElementById("resultado").innerText;
+  let arquivo = document.getElementById("arquivo").files[0];
+
+  if(nome.length<3){alert("Digite seu nome completo"); return;}
+  if(empresa.length<2){alert("Digite o nome da empresa"); return;}
+  if(!validarWhats(whatsapp)){alert("Digite um WhatsApp válido"); return;}
+  if(!validarEmail(email)){alert("Digite um email válido"); return;}
+  if(!arquivo){alert("Selecione um arquivo"); return;}
+
+  let reader = new FileReader();
+  reader.onload = async function(){
+    let base64 = reader.result.split(",")[1];
+    await fetch("COLE_AQUI_URL_SCRIPT",{method:"POST",body:JSON.stringify({
+      nome, empresa, whatsapp, email, resultado,
+      arquivo:base64,
+      nomeArquivo:arquivo.name,
+      tipoArquivo:arquivo.type
+    })});
+    alert("Dados enviados com sucesso!");
+    document.getElementById("nome").value="";
+    document.getElementById("empresa").value="";
+    document.getElementById("whatsapp").value="";
+    document.getElementById("email").value="";
+    document.getElementById("arquivo").value="";
+  }
+  reader.readAsDataURL(arquivo);
+}
+
+function gerarPDF(){
+  const { jsPDF } = window.jspdf;
+  let doc = new jsPDF();
+  let resultado = document.getElementById("resultado").innerText;
+  doc.text("Relatório da Calculadora",20,20);
+  doc.text("Resultado: "+resultado,20,40);
+  doc.save("relatorio.pdf");
+}
+
+function abrirWhats(){
+  let numero = "5579999999999"; // Coloque seu número
+  window.open("https://wa.me/"+numero);
+}
+
+document.getElementById("whatsapp").addEventListener("input",function(e){
+  let x=e.target.value.replace(/\D/g,'');
+  x=x.replace(/^(\d{2})(\d)/g,"($1) $2");
+  x=x.replace(/(\d{5})(\d)/,"$1-$2");
+  e.target.value=x;
+});
+</script>
+</body>
+</html>
